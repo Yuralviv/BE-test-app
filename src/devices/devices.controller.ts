@@ -25,6 +25,7 @@ import { CrmAuthGuard } from '../auth/guards/crm-auth.guard';
 import { DeviceModelListResponseDto } from '../auth/dto/device-auth-response.dto';
 import { DevicesService } from './devices.service';
 import { DeviceDataResponseDto } from './dto/device-response.dto';
+import { DeviceBatteryTypeDataResponseDto } from './dto/device-battery-type-response.dto';
 import { DeviceStolenDataResponseDto } from './dto/device-stolen-response.dto';
 import { RegisterDeviceDto } from './dto/register-device.dto';
 import { UpdateDeviceBatteryTypeDto } from './dto/update-device-battery-type.dto';
@@ -109,14 +110,28 @@ export class DevicesController {
     return this.devicesService.setStolenStatus(imei, data.isStolen);
   }
 
+  @Get(':imei/battery-type')
+  @ApiOperation({
+    summary: 'Get remote battery type (device poll)',
+    description:
+      'Device should poll this. If `pendingBatteryType` is set (26/28), apply it locally, ' +
+      'then report the same value via PUT /devices/:imei so the pending flag clears.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiOkResponse({ type: DeviceBatteryTypeDataResponseDto })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  getBatteryType(@Param('imei') imei: string) {
+    return this.devicesService.getBatteryTypeStatus(imei);
+  }
+
   @Patch(':imei/battery-type')
   @ApiBearerAuth()
   @UseGuards(CrmAuthGuard)
   @ApiOperation({
     summary: 'Remotely set device battery type (CRM)',
     description:
-      'Queues batteryType 26 or 28 for the device. The value is returned as `pendingBatteryType` ' +
-      'on register/telemetry responses until the device reports the same batteryType.',
+      'Queues batteryType 26 or 28 for the device. Device polls GET /devices/:imei/battery-type ' +
+      'and applies `pendingBatteryType` until it reports the same batteryType via telemetry.',
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
   @ApiOkResponse({ type: DeviceDataResponseDto })

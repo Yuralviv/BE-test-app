@@ -189,6 +189,16 @@ export class DevicesService {
     return mapDevice(device as DeviceWithModel);
   }
 
+  async getBatteryTypeStatus(imei: string) {
+    const device = await this.findDeviceByImeiOrFail(imei);
+
+    return {
+      imei: device.imei ?? imei.trim(),
+      batteryType: device.batteryType,
+      pendingBatteryType: device.pendingBatteryType ?? null,
+    };
+  }
+
   async setPendingBatteryType(imei: string, batteryType: BatteryType) {
     const normalizedImei = imei.trim();
     const device = await this.deviceRepo.findOne({
