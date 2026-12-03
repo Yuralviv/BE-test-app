@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsString, ValidateNested } from 'class-validator';
+import { IsNumber, IsString, ValidateNested } from 'class-validator';
 import { GeoDto } from '../../customers/dto/customer-response.dto';
 
 export class UpdateDeviceTelemetryDto {
@@ -15,6 +15,14 @@ export class UpdateDeviceTelemetryDto {
   })
   @IsString()
   batteryType: string;
+
+  @ApiProperty({
+    example: 26.4,
+    description: 'Current battery voltage in volts',
+  })
+  @Type(() => Number)
+  @IsNumber()
+  batteryState: number;
 
   @ApiProperty({ example: '2.4.1' })
   @IsString()

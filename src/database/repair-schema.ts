@@ -213,9 +213,28 @@ async function repairDeviceColumns() {
     console.log('Repair: dropped legacy Device.motorType column');
   }
 
-  if (await columnExists('Device', 'batteryState')) {
-    await AppDataSource.query(`ALTER TABLE "Device" DROP COLUMN "batteryState"`);
-    console.log('Repair: dropped Device.batteryState column');
+  {
+    const batteryStateMeta = await AppDataSource.query(
+      `SELECT data_type
+       FROM information_schema.columns
+       WHERE table_schema = 'public'
+         AND table_name = 'Device'
+         AND column_name = 'batteryState'`,
+    );
+    const dataType = batteryStateMeta[0]?.data_type as string | undefined;
+
+    if (!dataType) {
+      await AppDataSource.query(
+        `ALTER TABLE "Device" ADD COLUMN "batteryState" DOUBLE PRECISION NOT NULL DEFAULT 0`,
+      );
+      console.log('Repair: added Device.batteryState (volts) column');
+    } else if (dataType !== 'double precision' && dataType !== 'real') {
+      await AppDataSource.query(`ALTER TABLE "Device" DROP COLUMN "batteryState"`);
+      await AppDataSource.query(
+        `ALTER TABLE "Device" ADD COLUMN "batteryState" DOUBLE PRECISION NOT NULL DEFAULT 0`,
+      );
+      console.log('Repair: recreated Device.batteryState as volts (double precision)');
+    }
   }
 
   if (!(await columnExists('Device', 'pendingBatteryType'))) {

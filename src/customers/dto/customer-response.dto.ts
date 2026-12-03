@@ -29,6 +29,12 @@ export class DeviceResponseDto {
   batteryType: string;
 
   @ApiProperty({
+    example: 26.4,
+    description: 'Current battery voltage in volts',
+  })
+  batteryState: number;
+
+  @ApiProperty({
     example: '28',
     nullable: true,
     description:

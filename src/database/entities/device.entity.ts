@@ -48,6 +48,14 @@ export class Device {
   @Column({ name: 'batteryType', default: 'Lithium' })
   batteryType: string;
 
+  /** Current battery voltage in volts, reported via telemetry. */
+  @Column({
+    name: 'batteryState',
+    type: 'double precision',
+    default: 0,
+  })
+  batteryState: number;
+
   /** Admin-requested battery type (26/28). Cleared when device reports the same value. */
   @Column({ name: 'pendingBatteryType', type: 'varchar', nullable: true })
   pendingBatteryType: string | null;

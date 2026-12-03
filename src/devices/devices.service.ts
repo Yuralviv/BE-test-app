@@ -164,6 +164,7 @@ export class DevicesService {
         imei: normalizedImei,
         geo: data.geo,
         batteryType: data.batteryType,
+        batteryState: data.batteryState,
         pendingBatteryType: null,
         isStolen: false,
         firmwareVersion: data.firmwareVersion,
@@ -178,6 +179,7 @@ export class DevicesService {
     } else {
       device.geo = data.geo;
       device.batteryType = data.batteryType;
+      device.batteryState = data.batteryState;
       device.firmwareVersion = data.firmwareVersion;
       clearPendingIfApplied(device, data.batteryType);
 

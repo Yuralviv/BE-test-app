@@ -14,6 +14,7 @@ export function mapDevice(
     imei: device.imei ?? '',
     deviceModel: device.deviceModelRef?.name ?? '',
     batteryType: device.batteryType,
+    batteryState: device.batteryState ?? 0,
     pendingBatteryType: device.pendingBatteryType ?? null,
     isStolen: device.isStolen ?? false,
     os: device.os,

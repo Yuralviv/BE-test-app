@@ -11,6 +11,7 @@ export type Device = {
   imei: string;
   deviceModel: string;
   batteryType: string;
+  batteryState: number;
   pendingBatteryType: string | null;
   isStolen: boolean;
   os: DeviceOs;

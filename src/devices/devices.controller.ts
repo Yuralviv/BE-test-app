@@ -135,7 +135,7 @@ export class DevicesController {
   @ApiOperation({
     summary: 'Update device telemetry (open, no auth — temporary for dev)',
     description:
-      'Updates geo, batteryType, firmwareVersion. Creates device by imei if missing. ' +
+      'Updates geo, batteryType, batteryState (volts), firmwareVersion. Creates device by imei if missing. ' +
       'If `pendingBatteryType` is set, the device should apply it and report the new batteryType. ' +
       'Response also includes `isStolen` for the lock screen.',
   })
