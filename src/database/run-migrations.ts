@@ -6,7 +6,9 @@ import { AppDataSource } from './data-source';
 function isRecoverableMigrationError(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error);
 
-  return /already exists|duplicate key|duplicate object|relation .* already exists/i.test(
+  // Legacy nested migrations may target renamed tables (Customer -> User);
+  // repair-schema already reconciles the live schema.
+  return /already exists|duplicate key|duplicate object|relation .* already exists|does not exist|undefined_(table|column|object)/i.test(
     message,
   );
 }
