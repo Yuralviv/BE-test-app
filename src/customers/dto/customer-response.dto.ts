@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { DeviceOs } from '../../database/enums/device-os.enum';
-import { IsBoolean, IsNumber } from 'class-validator';
+import { IsNumber } from 'class-validator';
 
 export class GeoDto {
   @ApiProperty({ example: 51.5074 })
@@ -10,16 +10,6 @@ export class GeoDto {
   @ApiProperty({ example: -0.1278 })
   @IsNumber()
   lng: number;
-}
-
-export class BatteryStateDto {
-  @ApiProperty({ example: 78 })
-  @IsNumber()
-  level: number;
-
-  @ApiProperty({ example: false })
-  @IsBoolean()
-  charging: boolean;
 }
 
 export class DeviceResponseDto {
@@ -35,8 +25,23 @@ export class DeviceResponseDto {
   @ApiProperty({ example: 'M7 GPS' })
   deviceModel: string;
 
-  @ApiProperty({ example: 'Lithium' })
+  @ApiProperty({ example: '26', description: 'Current battery type reported by the device' })
   batteryType: string;
+
+  @ApiProperty({
+    example: '28',
+    nullable: true,
+    description:
+      'Admin-requested battery type (26 or 28). Device should apply this, then report it via telemetry.',
+  })
+  pendingBatteryType: string | null;
+
+  @ApiProperty({
+    example: false,
+    description:
+      'When true, device shows a non-dismissible screen: «Цей девайс вкрадений»',
+  })
+  isStolen: boolean;
 
   @ApiProperty({ enum: DeviceOs, example: DeviceOs.ANDROID })
   os: DeviceOs;
@@ -46,9 +51,6 @@ export class DeviceResponseDto {
 
   @ApiProperty({ type: GeoDto })
   geo: GeoDto;
-
-  @ApiProperty({ type: BatteryStateDto })
-  batteryState: BatteryStateDto;
 
   @ApiProperty({ example: '2024-03-12T10:30:00.000Z' })
   createdAt: string;

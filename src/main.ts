@@ -51,7 +51,7 @@ async function bootstrap() {
     //     '- `GET /customers/search?q={term}` — search by email, iccid or imei',
     //     '',
     //     '**Devices**',
-    //     '- `PUT /devices/:imei` — update geo, batteryState, batteryType, firmwareVersion',
+    //     '- `PUT /devices/:imei` — update geo, batteryType, firmwareVersion',
     //     '',
     //     'All successful responses are wrapped as `{ data: ... }`.',
     //     'Paginated customer list also returns `{ meta: { page, limit, total, totalPages } }`.',

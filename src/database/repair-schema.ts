@@ -213,6 +213,25 @@ async function repairDeviceColumns() {
     console.log('Repair: dropped legacy Device.motorType column');
   }
 
+  if (await columnExists('Device', 'batteryState')) {
+    await AppDataSource.query(`ALTER TABLE "Device" DROP COLUMN "batteryState"`);
+    console.log('Repair: dropped Device.batteryState column');
+  }
+
+  if (!(await columnExists('Device', 'pendingBatteryType'))) {
+    await AppDataSource.query(
+      `ALTER TABLE "Device" ADD COLUMN "pendingBatteryType" TEXT`,
+    );
+    console.log('Repair: added Device.pendingBatteryType column');
+  }
+
+  if (!(await columnExists('Device', 'isStolen'))) {
+    await AppDataSource.query(
+      `ALTER TABLE "Device" ADD COLUMN "isStolen" BOOLEAN NOT NULL DEFAULT false`,
+    );
+    console.log('Repair: added Device.isStolen column');
+  }
+
   await AppDataSource.query(
     `ALTER TABLE "Device" ALTER COLUMN "iccid" DROP NOT NULL`,
   ).catch(() => undefined);

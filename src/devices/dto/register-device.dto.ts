@@ -9,10 +9,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { DeviceOs } from '../../database/enums/device-os.enum';
-import {
-  BatteryStateDto,
-  GeoDto,
-} from '../../customers/dto/customer-response.dto';
+import { GeoDto } from '../../customers/dto/customer-response.dto';
 
 export class RegisterDeviceDto {
   @ApiProperty({
@@ -45,7 +42,10 @@ export class RegisterDeviceDto {
   @IsString()
   iccid?: string;
 
-  @ApiPropertyOptional({ example: 'Lithium' })
+  @ApiPropertyOptional({
+    example: '26',
+    description: 'Battery type reported by the device (typically 26 or 28)',
+  })
   @IsOptional()
   @IsString()
   batteryType?: string;
@@ -65,13 +65,4 @@ export class RegisterDeviceDto {
   @ValidateNested()
   @Type(() => GeoDto)
   geo?: GeoDto;
-
-  @ApiPropertyOptional({
-    type: BatteryStateDto,
-    example: { level: 87, charging: false },
-  })
-  @IsOptional()
-  @ValidateNested()
-  @Type(() => BatteryStateDto)
-  batteryState?: BatteryStateDto;
 }

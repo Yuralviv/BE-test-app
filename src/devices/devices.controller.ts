@@ -1,9 +1,19 @@
-import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -15,7 +25,10 @@ import { CrmAuthGuard } from '../auth/guards/crm-auth.guard';
 import { DeviceModelListResponseDto } from '../auth/dto/device-auth-response.dto';
 import { DevicesService } from './devices.service';
 import { DeviceDataResponseDto } from './dto/device-response.dto';
+import { DeviceStolenDataResponseDto } from './dto/device-stolen-response.dto';
 import { RegisterDeviceDto } from './dto/register-device.dto';
+import { UpdateDeviceBatteryTypeDto } from './dto/update-device-battery-type.dto';
+import { UpdateDeviceStolenDto } from './dto/update-device-stolen.dto';
 import { UpdateDeviceTelemetryDto } from './dto/update-device-telemetry.dto';
 
 @ApiTags('devices')
@@ -38,7 +51,7 @@ export class DevicesController {
     summary: 'Register device (open, no auth — temporary for dev)',
     description:
       'Device self-registration without user or whitelist. Idempotent by imei. ' +
-      'Optional geo/batteryState on first ping. Updates via PUT /devices/:imei.',
+      'Optional geo on first ping. Updates via PUT /devices/:imei.',
   })
   @ApiCreatedResponse({ type: DeviceDataResponseDto })
   @ApiBadRequestResponse({ description: 'Validation failed' })
@@ -62,11 +75,69 @@ export class DevicesController {
     return this.devicesService.listModels();
   }
 
+  @Get(':imei/stolen')
+  @ApiOperation({
+    summary: 'Get stolen lock status (device poll)',
+    description:
+      'Device should poll this and show a non-dismissible screen «Цей девайс вкрадений» when isStolen is true.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiOkResponse({ type: DeviceStolenDataResponseDto })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  getStolenStatus(@Param('imei') imei: string) {
+    return this.devicesService.getStolenStatus(imei);
+  }
+
+  @Put(':imei/stolen')
+  @ApiBearerAuth()
+  @UseGuards(CrmAuthGuard)
+  @ApiOperation({
+    summary: 'Mark device as stolen / unlock (CRM)',
+    description:
+      'Admin toggle from device modal. true = lock device UI, false = clear stolen flag.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiOkResponse({ type: DeviceStolenDataResponseDto })
+  @ApiBadRequestResponse({ description: 'Validation failed' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
+  @ApiForbiddenResponse({ description: 'CRM access required' })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  setStolenStatus(
+    @Param('imei') imei: string,
+    @Body() data: UpdateDeviceStolenDto,
+  ) {
+    return this.devicesService.setStolenStatus(imei, data.isStolen);
+  }
+
+  @Patch(':imei/battery-type')
+  @ApiBearerAuth()
+  @UseGuards(CrmAuthGuard)
+  @ApiOperation({
+    summary: 'Remotely set device battery type (CRM)',
+    description:
+      'Queues batteryType 26 or 28 for the device. The value is returned as `pendingBatteryType` ' +
+      'on register/telemetry responses until the device reports the same batteryType.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiOkResponse({ type: DeviceDataResponseDto })
+  @ApiBadRequestResponse({ description: 'Validation failed (batteryType must be 26 or 28)' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
+  @ApiForbiddenResponse({ description: 'CRM access required' })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  setBatteryType(
+    @Param('imei') imei: string,
+    @Body() data: UpdateDeviceBatteryTypeDto,
+  ) {
+    return this.devicesService.setPendingBatteryType(imei, data.batteryType);
+  }
+
   @Put(':imei')
   @ApiOperation({
     summary: 'Update device telemetry (open, no auth — temporary for dev)',
     description:
-      'Updates geo, batteryState, batteryType, firmwareVersion. Creates device by imei if missing.',
+      'Updates geo, batteryType, firmwareVersion. Creates device by imei if missing. ' +
+      'If `pendingBatteryType` is set, the device should apply it and report the new batteryType. ' +
+      'Response also includes `isStolen` for the lock screen.',
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
   @ApiOkResponse({ type: DeviceDataResponseDto })

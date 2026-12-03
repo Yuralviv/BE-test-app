@@ -3,11 +3,6 @@ export type Geo = {
   lng: number;
 };
 
-export type BatteryState = {
-  level: number;
-  charging: boolean;
-};
-
 export type DeviceOs = 'ANDROID' | 'LINUX';
 
 export type Device = {
@@ -16,10 +11,11 @@ export type Device = {
   imei: string;
   deviceModel: string;
   batteryType: string;
+  pendingBatteryType: string | null;
+  isStolen: boolean;
   os: DeviceOs;
   firmwareVersion: string;
   geo: Geo;
-  batteryState: BatteryState;
   createdAt: string;
   updatedAt: string;
 };

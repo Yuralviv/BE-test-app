@@ -14,10 +14,11 @@ export function mapDevice(
     imei: device.imei ?? '',
     deviceModel: device.deviceModelRef?.name ?? '',
     batteryType: device.batteryType,
+    pendingBatteryType: device.pendingBatteryType ?? null,
+    isStolen: device.isStolen ?? false,
     os: device.os,
     firmwareVersion: device.firmwareVersion,
     geo: device.geo,
-    batteryState: device.batteryState,
     createdAt: device.createdAt.toISOString(),
     updatedAt: device.updatedAt.toISOString(),
   };

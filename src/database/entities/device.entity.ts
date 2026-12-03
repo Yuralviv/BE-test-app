@@ -1,7 +1,4 @@
-import {
-  BatteryState,
-  Geo,
-} from '../../customers/data/mock-customers';
+import { Geo } from '../../customers/data/mock-customers';
 import { DeviceOs } from '../enums/device-os.enum';
 import {
   Column,
@@ -51,6 +48,14 @@ export class Device {
   @Column({ name: 'batteryType', default: 'Lithium' })
   batteryType: string;
 
+  /** Admin-requested battery type (26/28). Cleared when device reports the same value. */
+  @Column({ name: 'pendingBatteryType', type: 'varchar', nullable: true })
+  pendingBatteryType: string | null;
+
+  /** When true, device must show a non-dismissible stolen lock screen. */
+  @Column({ name: 'isStolen', default: false })
+  isStolen: boolean;
+
   @Column({
     type: 'enum',
     enum: DeviceOs,
@@ -64,9 +69,6 @@ export class Device {
 
   @Column({ type: 'jsonb', default: () => `'{"lat":0,"lng":0}'` })
   geo: Geo;
-
-  @Column({ name: 'batteryState', type: 'jsonb', default: () => `'{"level":0,"charging":false}'` })
-  batteryState: BatteryState;
 
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;

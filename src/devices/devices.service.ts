@@ -11,12 +11,22 @@ import { DeviceModel } from '../database/entities/device-model.entity';
 import { isUniqueViolation } from '../database/utils/is-unique-violation';
 import { DeviceWithModel, mapDevice } from '../customers/utils/map-device';
 import { DeviceOs } from '../database/enums/device-os.enum';
+import { BatteryType } from '../database/enums/battery-type.enum';
 import { RegisterDeviceDto } from './dto/register-device.dto';
 import { UpdateDeviceTelemetryDto } from './dto/update-device-telemetry.dto';
 
 const DEFAULT_DEVICE_MODEL_ID = 7;
 const DEFAULT_GEO = { lat: 0, lng: 0 };
-const DEFAULT_BATTERY_STATE = { level: 0, charging: false };
+
+function clearPendingIfApplied(device: Device, reportedBatteryType: string | undefined) {
+  if (
+    reportedBatteryType &&
+    device.pendingBatteryType &&
+    reportedBatteryType === device.pendingBatteryType
+  ) {
+    device.pendingBatteryType = null;
+  }
+}
 
 function resolveIccid(iccid: string | undefined): string {
   return iccid?.trim() || '';
@@ -30,10 +40,10 @@ function deviceTimestamps() {
 function resolveRegisterFields(data: RegisterDeviceDto) {
   return {
     batteryType: data.batteryType ?? 'Lithium',
+    isStolen: false,
     os: data.os ?? DeviceOs.LINUX,
     firmwareVersion: data.firmwareVersion ?? '0.0.0',
     geo: data.geo ?? DEFAULT_GEO,
-    batteryState: data.batteryState ?? DEFAULT_BATTERY_STATE,
   };
 }
 
@@ -153,8 +163,9 @@ export class DevicesService {
         iccid: '',
         imei: normalizedImei,
         geo: data.geo,
-        batteryState: data.batteryState,
         batteryType: data.batteryType,
+        pendingBatteryType: null,
+        isStolen: false,
         firmwareVersion: data.firmwareVersion,
         os: DeviceOs.LINUX,
         ...deviceTimestamps(),
@@ -166,14 +177,70 @@ export class DevicesService {
       });
     } else {
       device.geo = data.geo;
-      device.batteryState = data.batteryState;
       device.batteryType = data.batteryType;
       device.firmwareVersion = data.firmwareVersion;
+      clearPendingIfApplied(device, data.batteryType);
 
       device = await this.deviceRepo.save(device);
     }
 
     return mapDevice(device as DeviceWithModel);
+  }
+
+  async setPendingBatteryType(imei: string, batteryType: BatteryType) {
+    const normalizedImei = imei.trim();
+    const device = await this.deviceRepo.findOne({
+      where: { imei: normalizedImei },
+      relations: { deviceModelRef: true },
+    });
+
+    if (!device) {
+      throw new NotFoundException(`Device with imei ${normalizedImei} not found`);
+    }
+
+    if (device.batteryType === batteryType) {
+      device.pendingBatteryType = null;
+    } else {
+      device.pendingBatteryType = batteryType;
+    }
+
+    const updated = await this.deviceRepo.save(device);
+
+    return mapDevice(updated as DeviceWithModel);
+  }
+
+  async getStolenStatus(imei: string) {
+    const device = await this.findDeviceByImeiOrFail(imei);
+
+    return {
+      imei: device.imei ?? imei.trim(),
+      isStolen: device.isStolen ?? false,
+    };
+  }
+
+  async setStolenStatus(imei: string, isStolen: boolean) {
+    const device = await this.findDeviceByImeiOrFail(imei);
+    device.isStolen = isStolen;
+
+    const updated = await this.deviceRepo.save(device);
+
+    return {
+      imei: updated.imei ?? imei.trim(),
+      isStolen: updated.isStolen,
+    };
+  }
+
+  private async findDeviceByImeiOrFail(imei: string): Promise<Device> {
+    const normalizedImei = imei.trim();
+    const device = await this.deviceRepo.findOne({
+      where: { imei: normalizedImei },
+    });
+
+    if (!device) {
+      throw new NotFoundException(`Device with imei ${normalizedImei} not found`);
+    }
+
+    return device;
   }
 
   private async applyOptionalFields(
@@ -185,6 +252,7 @@ export class DevicesService {
     }
     if (data.batteryType) {
       device.batteryType = data.batteryType;
+      clearPendingIfApplied(device, data.batteryType);
     }
     if (data.os) {
       device.os = data.os;
@@ -194,9 +262,6 @@ export class DevicesService {
     }
     if (data.geo) {
       device.geo = data.geo;
-    }
-    if (data.batteryState) {
-      device.batteryState = data.batteryState;
     }
 
     const updated = await this.deviceRepo.save(device);

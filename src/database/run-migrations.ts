@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { readFileSync, readdirSync } from 'fs';
+import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { AppDataSource } from './data-source';
 
@@ -16,6 +16,41 @@ async function markMigrationApplied(name: string) {
     'INSERT INTO "_schema_migrations" (name) VALUES ($1) ON CONFLICT (name) DO NOTHING',
     [name],
   );
+}
+
+type MigrationFile = {
+  name: string;
+  path: string;
+};
+
+function listMigrationFiles(migrationsDir: string): MigrationFile[] {
+  if (!existsSync(migrationsDir)) {
+    return [];
+  }
+
+  const files: MigrationFile[] = [];
+
+  for (const entry of readdirSync(migrationsDir, { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      const nestedPath = join(migrationsDir, entry.name, 'migration.sql');
+      if (existsSync(nestedPath)) {
+        files.push({
+          name: `${entry.name}/migration.sql`,
+          path: nestedPath,
+        });
+      }
+      continue;
+    }
+
+    if (entry.isFile() && entry.name.endsWith('.sql')) {
+      files.push({
+        name: entry.name,
+        path: join(migrationsDir, entry.name),
+      });
+    }
+  }
+
+  return files.sort((a, b) => a.name.localeCompare(b.name));
 }
 
 async function runMigrations() {
@@ -36,35 +71,33 @@ async function runMigrations() {
     `);
 
     const migrationsDir = join(__dirname, 'migrations');
-    const files = readdirSync(migrationsDir)
-      .filter((file) => file.endsWith('.sql'))
-      .sort();
+    const files = listMigrationFiles(migrationsDir);
 
     for (const file of files) {
       const applied = await AppDataSource.query(
         'SELECT 1 FROM "_schema_migrations" WHERE name = $1',
-        [file],
+        [file.name],
       );
 
       if (applied.length > 0) {
         continue;
       }
 
-      const sql = readFileSync(join(migrationsDir, file), 'utf8');
+      const sql = readFileSync(file.path, 'utf8');
 
       try {
         await AppDataSource.transaction(async (manager) => {
           await manager.query(sql);
           await manager.query(
             'INSERT INTO "_schema_migrations" (name) VALUES ($1)',
-            [file],
+            [file.name],
           );
         });
-        console.log(`Applied migration: ${file}`);
+        console.log(`Applied migration: ${file.name}`);
       } catch (error) {
         if (isRecoverableMigrationError(error)) {
-          await markMigrationApplied(file);
-          console.warn(`Skipped migration ${file} (already applied):`, error);
+          await markMigrationApplied(file.name);
+          console.warn(`Skipped migration ${file.name} (already applied):`, error);
           continue;
         }
 
