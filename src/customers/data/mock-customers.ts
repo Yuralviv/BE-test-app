@@ -40,7 +40,7 @@ export const MOCK_ADMIN: CustomerSeed = {
   firstName: 'Yuri',
   lastName: 'Ivaniv',
   email: 'Yuri.Ivaniv@motocaddy.com',
-  password: 'Motocaddy1',
+  password: 'Motocaddy2',
   role: 'ADMIN',
   devices: [],
 };
