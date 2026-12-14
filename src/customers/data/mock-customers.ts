@@ -16,7 +16,7 @@ export type Device = {
   isStolen: boolean;
   os: DeviceOs;
   firmwareVersion: string;
-  geo: Geo;
+  geo: Geo[];
   createdAt: string;
   updatedAt: string;
 };

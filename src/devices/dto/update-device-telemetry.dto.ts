@@ -4,7 +4,11 @@ import { IsNumber, IsString, ValidateNested } from 'class-validator';
 import { GeoDto } from '../../customers/dto/customer-response.dto';
 
 export class UpdateDeviceTelemetryDto {
-  @ApiProperty({ type: GeoDto, example: { lat: 50.45, lng: 30.52 } })
+  @ApiProperty({
+    type: GeoDto,
+    example: { lat: 50.45, lng: 30.52 },
+    description: 'Current location. Appended to the stored path; identical to the last point is ignored.',
+  })
   @ValidateNested()
   @Type(() => GeoDto)
   geo: GeoDto;

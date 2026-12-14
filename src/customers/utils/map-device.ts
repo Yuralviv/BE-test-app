@@ -1,5 +1,6 @@
 import { Device } from '../../database/entities/device.entity';
 import { CustomerWithDevices } from '../data/mock-customers';
+import { normalizeGeoPath } from './geo-path';
 
 export type DeviceWithModel = Device & {
   deviceModelRef: NonNullable<Device['deviceModelRef']>;
@@ -19,7 +20,7 @@ export function mapDevice(
     isStolen: device.isStolen ?? false,
     os: device.os,
     firmwareVersion: device.firmwareVersion,
-    geo: device.geo,
+    geo: normalizeGeoPath(device.geo),
     createdAt: device.createdAt.toISOString(),
     updatedAt: device.updatedAt.toISOString(),
   };

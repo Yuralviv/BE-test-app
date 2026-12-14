@@ -60,7 +60,11 @@ export class RegisterDeviceDto {
   @IsString()
   firmwareVersion?: string;
 
-  @ApiPropertyOptional({ type: GeoDto, example: { lat: 50.45, lng: 30.52 } })
+  @ApiPropertyOptional({
+    type: GeoDto,
+    example: { lat: 50.45, lng: 30.52 },
+    description: 'First point of the location path',
+  })
   @IsOptional()
   @ValidateNested()
   @Type(() => GeoDto)

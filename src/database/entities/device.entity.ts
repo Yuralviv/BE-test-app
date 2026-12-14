@@ -75,8 +75,9 @@ export class Device {
   @Column({ name: 'firmwareVersion', default: '0.0.0' })
   firmwareVersion: string;
 
-  @Column({ type: 'jsonb', default: () => `'{"lat":0,"lng":0}'` })
-  geo: Geo;
+  /** Location path, oldest point first. Each telemetry ping appends one point. */
+  @Column({ type: 'jsonb', default: () => `'[]'` })
+  geo: Geo[];
 
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;

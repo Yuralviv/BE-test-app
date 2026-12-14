@@ -55,8 +55,12 @@ export class DeviceResponseDto {
   @ApiProperty({ example: '2.4.1' })
   firmwareVersion: string;
 
-  @ApiProperty({ type: GeoDto })
-  geo: GeoDto;
+  @ApiProperty({
+    type: [GeoDto],
+    description: 'Recorded location path, oldest point first',
+    example: [{ lat: 50.45, lng: 30.52 }],
+  })
+  geo: GeoDto[];
 
   @ApiProperty({ example: '2024-03-12T10:30:00.000Z' })
   createdAt: string;

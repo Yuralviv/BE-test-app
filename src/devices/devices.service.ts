@@ -14,9 +14,9 @@ import { DeviceOs } from '../database/enums/device-os.enum';
 import { BatteryType } from '../database/enums/battery-type.enum';
 import { RegisterDeviceDto } from './dto/register-device.dto';
 import { UpdateDeviceTelemetryDto } from './dto/update-device-telemetry.dto';
+import { appendGeoPoint } from '../customers/utils/geo-path';
 
 const DEFAULT_DEVICE_MODEL_ID = 7;
-const DEFAULT_GEO = { lat: 0, lng: 0 };
 
 function clearPendingIfApplied(device: Device, reportedBatteryType: string | undefined) {
   if (
@@ -43,7 +43,7 @@ function resolveRegisterFields(data: RegisterDeviceDto) {
     isStolen: false,
     os: data.os ?? DeviceOs.LINUX,
     firmwareVersion: data.firmwareVersion ?? '0.0.0',
-    geo: data.geo ?? DEFAULT_GEO,
+    geo: data.geo ? appendGeoPoint([], data.geo) : [],
   };
 }
 
@@ -162,7 +162,7 @@ export class DevicesService {
         deviceModelId: DEFAULT_DEVICE_MODEL_ID,
         iccid: '',
         imei: normalizedImei,
-        geo: data.geo,
+        geo: appendGeoPoint([], data.geo),
         batteryType: data.batteryType,
         batteryState: data.batteryState,
         pendingBatteryType: null,
@@ -177,7 +177,7 @@ export class DevicesService {
         relations: { deviceModelRef: true },
       });
     } else {
-      device.geo = data.geo;
+      device.geo = appendGeoPoint(device.geo, data.geo);
       device.batteryType = data.batteryType;
       device.batteryState = data.batteryState;
       device.firmwareVersion = data.firmwareVersion;
@@ -273,7 +273,7 @@ export class DevicesService {
       device.firmwareVersion = data.firmwareVersion;
     }
     if (data.geo) {
-      device.geo = data.geo;
+      device.geo = appendGeoPoint(device.geo, data.geo);
     }
 
     const updated = await this.deviceRepo.save(device);
