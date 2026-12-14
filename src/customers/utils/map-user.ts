@@ -14,6 +14,8 @@ export function mapUserToCustomerWithDevices(
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    phoneNumber: user.phoneNumber,
+    id_country: user.idCountry,
     devices: user.devices.map(mapDevice),
   };
 }

@@ -19,6 +19,16 @@ export class SearchCustomerDto {
   @ApiProperty({ example: 'john.smith@motocaddy.com' })
   email: string;
 
+  @ApiProperty({ example: '+44123456789', nullable: true })
+  phoneNumber: string | null;
+
+  @ApiProperty({
+    example: 826,
+    nullable: true,
+    description: 'Syncwise country id, or null',
+  })
+  id_country: number | null;
+
   @ApiProperty({ example: 12 })
   deviceCount: number;
 }

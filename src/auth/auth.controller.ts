@@ -1,4 +1,14 @@
-import { Body, Controller, Get, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiBadRequestResponse,
@@ -27,8 +37,14 @@ import {
   CrmUserProfileDataResponseDto,
   MessageDataResponseDto,
 } from './dto/crm-login-response.dto';
-import { DeviceLoginDto, DeviceRegisterDto, DeviceUnassignDto } from './dto/device-auth.dto';
+import {
+  DeviceLoginDto,
+  DeviceRegisterDto,
+  DeviceUnassignDto,
+} from './dto/device-auth.dto';
 import { DeviceAuthDataResponseDto } from './dto/device-auth-response.dto';
+import { SyncwiseLinkDto } from './dto/syncwise-link.dto';
+import { SyncwiseLinkDataResponseDto } from './dto/syncwise-link-response.dto';
 import {
   DeviceSecretKeyGuard,
   DeviceAuthRequest,
@@ -102,7 +118,8 @@ export class AuthController {
   @SkipTransform()
   @ApiOperation({
     summary: 'Refresh CRM access token (frontend alias)',
-    description: 'Legacy path for the CRM board. Same as POST /auth/crm/refresh.',
+    description:
+      'Legacy path for the CRM board. Same as POST /auth/crm/refresh.',
   })
   @ApiOkResponse({ type: CrmRefreshDataResponseDto })
   legacyRefresh(@Body() data: RefreshTokenDto) {
@@ -143,10 +160,7 @@ export class AuthController {
     description: 'Missing or invalid CRM token, or wrong current password',
   })
   @ApiForbiddenResponse({ description: 'CRM access is restricted to managers' })
-  crmResetPassword(
-    @Req() req: CrmAuthRequest,
-    @Body() data: ResetPasswordDto,
-  ) {
+  crmResetPassword(@Req() req: CrmAuthRequest, @Body() data: ResetPasswordDto) {
     return this.authService.crmResetPassword(req.user.id, data);
   }
 
@@ -164,6 +178,32 @@ export class AuthController {
     return this.deviceAuthService.register(data);
   }
 
+  @Post('device/syncwise')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Link device and user after Syncwise registration',
+    description:
+      'Call this after the device is activated here and Syncwise registration succeeds. ' +
+      'Body: email, firstName, lastName, phoneNumber, id_country (number or null), id_device. ' +
+      'id_device is the IMEI and must match an imei already stored in Device. ' +
+      'A new email creates a customer and links this device. An existing customer email updates the profile and links this device too. ' +
+      'One customer can own several devices; earlier devices stay linked. ' +
+      '404 when the IMEI is unknown. 409 when this IMEI is already linked to a different user, or the email belongs to CRM staff. ' +
+      'password, termsAgreed, marketingTermsAgreed, iccid and id_deviceModel are ignored.',
+  })
+  @ApiOkResponse({ type: SyncwiseLinkDataResponseDto })
+  @ApiBadRequestResponse({ description: 'Validation failed' })
+  @ApiNotFoundResponse({
+    description: 'id_device does not match a stored IMEI',
+  })
+  @ApiConflictResponse({
+    description:
+      'Device is already linked to another user, or email belongs to CRM staff',
+  })
+  linkAfterSyncwise(@Body() data: SyncwiseLinkDto) {
+    return this.deviceAuthService.linkAfterSyncwise(data);
+  }
+
   @Post('device/login')
   @ApiOperation({
     summary: 'Login customer with device (trolley)',
@@ -172,7 +212,9 @@ export class AuthController {
   })
   @ApiOkResponse({ type: DeviceAuthDataResponseDto })
   @ApiBadRequestResponse({ description: 'Validation failed or ICCID required' })
-  @ApiUnauthorizedResponse({ description: 'Invalid credentials or device not assigned' })
+  @ApiUnauthorizedResponse({
+    description: 'Invalid credentials or device not assigned',
+  })
   @ApiNotFoundResponse({ description: 'Device not whitelisted' })
   deviceLogin(@Body() data: DeviceLoginDto) {
     return this.deviceAuthService.login(data);

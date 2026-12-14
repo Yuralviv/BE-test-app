@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import { createId } from '@paralleldrive/cuid2';
 import {
   BadRequestException,
@@ -14,8 +15,17 @@ import { Device } from '../database/entities/device.entity';
 import { DeviceModel } from '../database/entities/device-model.entity';
 import { User } from '../database/entities/user.entity';
 import { UserRole } from '../database/enums/user-role.enum';
-import { hashPassword, verifyPassword } from 'src/customers/utils/hash-password';
-import { DeviceLoginDto, DeviceRegisterDto, DeviceUnassignDto } from './dto/device-auth.dto';
+import {
+  hashPassword,
+  verifyPassword,
+} from 'src/customers/utils/hash-password';
+import { isUniqueViolation } from '../database/utils/is-unique-violation';
+import {
+  DeviceLoginDto,
+  DeviceRegisterDto,
+  DeviceUnassignDto,
+} from './dto/device-auth.dto';
+import { SyncwiseLinkDto } from './dto/syncwise-link.dto';
 import {
   formatNextCodeSendAllowedAfter,
   generateSecretKey,
@@ -107,6 +117,100 @@ export class DeviceAuthService {
     });
 
     return this.buildAuthResponse(user);
+  }
+
+  /**
+   * Called after the device and Syncwise registration both succeed.
+   * Links the device only when Syncwise `id_device` equals a stored IMEI.
+   * Password, terms, iccid and model from the Syncwise payload are ignored.
+   */
+  async linkAfterSyncwise(data: SyncwiseLinkDto) {
+    const imei = data.id_device.trim();
+    if (!imei) {
+      throw new BadRequestException('id_device is required');
+    }
+
+    const email = data.email.trim();
+    const device = await this.deviceRepo.findOne({ where: { imei } });
+
+    if (!device) {
+      throw new NotFoundException(
+        'Device IMEI does not match a registered device',
+      );
+    }
+
+    const existingUser = await this.userRepo
+      .createQueryBuilder('user')
+      .where('LOWER(user.email) = LOWER(:email)', { email })
+      .getOne();
+
+    if (existingUser && existingUser.role !== UserRole.CUSTOMER) {
+      throw new ConflictException('Email belongs to a CRM account');
+    }
+
+    if (device.userId && device.userId !== existingUser?.id) {
+      throw new ConflictException('Device is already linked to another user');
+    }
+
+    try {
+      const user = await this.dataSource.transaction(async (manager) => {
+        const now = new Date();
+        const profile = {
+          firstName: data.firstName,
+          lastName: data.lastName,
+          phoneNumber: data.phoneNumber,
+          idCountry: data.id_country ?? null,
+        };
+
+        let linkedUser = existingUser;
+
+        if (!linkedUser) {
+          linkedUser = await manager.save(
+            manager.create(User, {
+              id: createId(),
+              email,
+              password: hashPassword(randomBytes(32).toString('hex')),
+              role: UserRole.CUSTOMER,
+              username: generateUsername(email),
+              termsAgreed: false,
+              marketingTermsAgreed: false,
+              createdAt: now,
+              updatedAt: now,
+              ...profile,
+            }),
+          );
+        } else {
+          await manager.update(User, linkedUser.id, {
+            ...profile,
+            updatedAt: now,
+          });
+          linkedUser = await manager.findOneOrFail(User, {
+            where: { id: linkedUser.id },
+          });
+        }
+
+        if (device.userId !== linkedUser.id) {
+          await manager.update(Device, device.id, { userId: linkedUser.id });
+        }
+
+        return linkedUser;
+      });
+
+      return {
+        id_user: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        phoneNumber: user.phoneNumber,
+        id_country: user.idCountry,
+        imei: device.imei ?? imei,
+      };
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('Email is already registered');
+      }
+      throw error;
+    }
   }
 
   async login(data: DeviceLoginDto) {

@@ -103,6 +103,7 @@ async function repairUserColumns() {
 
   const optionalColumns = [
     ['phoneNumber', 'TEXT', null],
+    ['idCountry', 'INTEGER', null],
     ['username', 'TEXT', null],
     ['secretKey', 'TEXT', null],
     ['emailVerified', 'BOOLEAN NOT NULL DEFAULT false', null],

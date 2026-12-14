@@ -109,6 +109,8 @@ export class CustomersService {
         firstName: customer.firstName,
         lastName: customer.lastName,
         email: customer.email,
+        phoneNumber: customer.phoneNumber,
+        id_country: customer.idCountry,
         deviceCount: customer.deviceCount,
       },
       devices: devices.map(mapDevice),

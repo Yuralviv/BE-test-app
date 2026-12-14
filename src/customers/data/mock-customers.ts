@@ -26,6 +26,8 @@ export type CustomerWithDevices = {
   firstName: string;
   lastName: string;
   email: string;
+  phoneNumber: string | null;
+  id_country: number | null;
   devices: Device[];
 };
 
@@ -40,6 +42,8 @@ export const MOCK_ADMIN: CustomerSeed = {
   firstName: 'Yuri',
   lastName: 'Ivaniv',
   email: 'Yuri.Ivaniv@motocaddy.com',
+  phoneNumber: null,
+  id_country: null,
   password: 'Motocaddy2',
   role: 'ADMIN',
   devices: [],

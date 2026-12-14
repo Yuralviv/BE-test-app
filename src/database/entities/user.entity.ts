@@ -39,6 +39,10 @@ export class User {
   @Column({ name: 'phoneNumber', type: 'varchar', nullable: true })
   phoneNumber: string | null;
 
+  /** Syncwise country id chosen at registration. Null when the form sent none. */
+  @Column({ name: 'idCountry', type: 'integer', nullable: true })
+  idCountry: number | null;
+
   @Column({ type: 'varchar', unique: true, nullable: true })
   username: string | null;
 

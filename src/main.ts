@@ -46,6 +46,7 @@ async function bootstrap() {
         '- `POST /auth/device/register` — register a customer and assign a whitelisted device',
         '- `POST /auth/device/login` — customer login with an assigned device',
         '- `POST /auth/device/unassign` — unassign a device (device secret key)',
+        '- `POST /auth/device/syncwise` — after Syncwise registration, link a device to a customer when `id_device` matches a stored IMEI. One customer can own several devices',
         '',
         '**Admins** — requires ADMIN token',
         '- `GET /admins/all` — list CRM staff (MANAGER + ADMIN)',
@@ -53,8 +54,8 @@ async function bootstrap() {
         '- `DELETE /admins/:id` — delete another CRM account (not yourself, and not the last admin)',
         '',
         '**Customers (board)** — requires CRM token (MANAGER or ADMIN)',
-        '- `GET /customers?page=1&limit=20` — paginated list with devices',
-        '- `GET /customers/search?q={term}` — search by email, iccid or imei',
+        '- `GET /customers?page=1&limit=20` — paginated list with devices, phoneNumber and id_country',
+        '- `GET /customers/search?q={term}` — search by email, iccid or imei; each customer includes phoneNumber and id_country',
         '',
         '**Devices**',
         '- `GET /devices` — list devices (CRM token)',
@@ -75,7 +76,10 @@ async function bootstrap() {
     )
     .setVersion('1.0')
     .addBearerAuth()
-    .addTag('auth', 'CRM registration, login, refresh and profile')
+    .addTag(
+      'auth',
+      'CRM login, device auth, and Syncwise device-to-user linking',
+    )
     .addTag('admins', 'CRM staff management (admin only)')
     .addTag('customers', 'Board list, pagination and global search')
     .addTag(
