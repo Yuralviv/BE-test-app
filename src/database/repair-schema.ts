@@ -1,10 +1,7 @@
 import 'reflect-metadata';
 import { AppDataSource } from './data-source';
 import { hashPassword } from '../customers/utils/hash-password';
-import {
-  MOCK_ADMIN,
-  MOCK_MANAGER,
-} from '../customers/data/mock-customers';
+import { MOCK_ADMIN } from '../customers/data/mock-customers';
 
 async function tableExists(table: string): Promise<boolean> {
   const result = await AppDataSource.query(
@@ -319,7 +316,6 @@ async function repairSchema() {
     await repairDeviceModels();
     await repairDeviceColumns();
     await ensureStaffUser({ ...MOCK_ADMIN, role: 'ADMIN' });
-    await ensureStaffUser({ ...MOCK_MANAGER, role: 'MANAGER' });
 
     const userHasFirstName = await columnExists('User', 'firstName');
     if (!userHasFirstName) {

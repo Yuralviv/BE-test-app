@@ -3,11 +3,7 @@ import { AppDataSource } from './data-source';
 import { DeviceModel } from './entities/device-model.entity';
 import { User } from './entities/user.entity';
 import { UserRole } from './enums/user-role.enum';
-import {
-  MOCK_ADMIN,
-  MOCK_CUSTOMERS,
-  MOCK_MANAGER,
-} from '../customers/data/mock-customers';
+import { MOCK_ADMIN, MOCK_CUSTOMERS } from '../customers/data/mock-customers';
 import { hashPassword } from '../customers/utils/hash-password';
 
 const DEVICE_MODELS = [
@@ -31,7 +27,7 @@ async function main() {
     });
   }
 
-  const users = [...MOCK_CUSTOMERS, MOCK_MANAGER, MOCK_ADMIN];
+  const users = [...MOCK_CUSTOMERS, MOCK_ADMIN];
 
   for (const user of users) {
     await userRepo.save({

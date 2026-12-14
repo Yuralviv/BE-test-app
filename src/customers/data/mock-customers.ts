@@ -45,14 +45,4 @@ export const MOCK_ADMIN: CustomerSeed = {
   devices: [],
 };
 
-export const MOCK_MANAGER: CustomerSeed = {
-  id: 'cmrcrw1i400039wx9cjdni1v5',
-  firstName: 'Manager',
-  lastName: 'User',
-  email: 'manager@motocaddy.com',
-  password: 'password123',
-  role: 'MANAGER',
-  devices: [],
-};
-
 export const MOCK_CUSTOMERS: CustomerSeed[] = [];
