@@ -37,3 +37,13 @@ export class DeviceMessageListDataResponseDto {
   @ApiProperty({ type: [DeviceMessageDto] })
   data: DeviceMessageDto[];
 }
+
+export class DeviceMessageDeletedDto {
+  @ApiProperty({ example: 'Message deleted' })
+  message: string;
+}
+
+export class DeviceMessageDeletedDataResponseDto {
+  @ApiProperty({ type: DeviceMessageDeletedDto })
+  data: DeviceMessageDeletedDto;
+}

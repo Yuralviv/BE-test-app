@@ -102,6 +102,20 @@ export class DeviceMessagesService {
     return this.listForDevice(device.id, device.imei ?? imei.trim());
   }
 
+  async remove(imei: string, messageId: number) {
+    const device = await this.findDeviceByImeiOrFail(imei);
+    const result = await this.messageRepo.delete({
+      id: messageId,
+      deviceId: device.id,
+    });
+
+    if (!result.affected) {
+      throw new NotFoundException('Message not found');
+    }
+
+    return { message: 'Message deleted' };
+  }
+
   async listForDevice(deviceId: number, imei: string) {
     const messages = await this.messageRepo.find({
       where: { deviceId },

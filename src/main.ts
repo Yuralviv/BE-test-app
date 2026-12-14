@@ -67,6 +67,7 @@ async function bootstrap() {
         '- `PATCH /devices/:imei/battery-type` — queue battery type 26 or 28 (CRM token)',
         '- `POST /devices/:imei/messages` — send any text to the handle (CRM token)',
         '- `GET /devices/:imei/messages` — message history with who sent it and when (CRM token)',
+        '- `DELETE /devices/:imei/messages/:messageId` — delete a message (**ADMIN only**)',
         '',
         'All successful responses are wrapped as `{ data: ... }`.',
         'Paginated customer list also returns `{ meta: { page, limit, total, totalPages } }`.',

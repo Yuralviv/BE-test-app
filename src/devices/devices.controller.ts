@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  ParseIntPipe,
   Patch,
   Post,
   Put,
@@ -22,6 +24,7 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
+import { AdminAuthGuard } from '../auth/guards/admin-auth.guard';
 import { CrmAuthGuard, CrmAuthRequest } from '../auth/guards/crm-auth.guard';
 import { DeviceModelListResponseDto } from '../auth/dto/device-auth-response.dto';
 import { DeviceMessagesService } from './device-messages.service';
@@ -29,6 +32,7 @@ import { DevicesService } from './devices.service';
 import { CreateDeviceMessageDto } from './dto/create-device-message.dto';
 import {
   DeviceMessageDataResponseDto,
+  DeviceMessageDeletedDataResponseDto,
   DeviceMessageListDataResponseDto,
 } from './dto/device-message-response.dto';
 import {
@@ -203,6 +207,28 @@ export class DevicesController {
   @ApiNotFoundResponse({ description: 'Device not found' })
   listMessages(@Param('imei') imei: string) {
     return this.deviceMessagesService.list(imei);
+  }
+
+  @Delete(':imei/messages/:messageId')
+  @ApiBearerAuth()
+  @UseGuards(AdminAuthGuard)
+  @ApiOperation({
+    summary: 'Delete a message sent to a handle (admin)',
+    description:
+      'Admin-only. Removes the message so it no longer appears in history or on the handle.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiParam({ name: 'messageId', example: 12 })
+  @ApiOkResponse({ type: DeviceMessageDeletedDataResponseDto })
+  @ApiBadRequestResponse({ description: 'Invalid message id' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
+  @ApiForbiddenResponse({ description: 'Admin access required' })
+  @ApiNotFoundResponse({ description: 'Device or message not found' })
+  removeMessage(
+    @Param('imei') imei: string,
+    @Param('messageId', ParseIntPipe) messageId: number,
+  ) {
+    return this.deviceMessagesService.remove(imei, messageId);
   }
 
   @Put(':imei')
