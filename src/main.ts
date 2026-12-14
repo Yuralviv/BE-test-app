@@ -21,9 +21,7 @@ async function bootstrap() {
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
   });
-  app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, transform: true }),
-  );
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
 
   const publicUrl =
     process.env.RAILWAY_PUBLIC_DOMAIN != null
@@ -62,11 +60,15 @@ async function bootstrap() {
         '- `GET /devices` — list devices (CRM token)',
         '- `POST /devices` — open device registration',
         '- `GET /devices/models` — list device models',
-        '- `PUT /devices/:imei` — append geo and update battery / firmware',
+        '- `PUT /devices/:imei` — append geo and update battery / firmware; response includes pending messages',
         '- `GET /devices/:imei/stolen` — device poll for stolen lock',
         '- `PUT /devices/:imei/stolen` — set stolen flag (CRM token)',
         '- `GET /devices/:imei/battery-type` — device poll for pending battery type',
         '- `PATCH /devices/:imei/battery-type` — queue battery type 26 or 28 (CRM token)',
+        '- `POST /devices/:imei/messages` — send any text to the handle (CRM token). Status starts as pending',
+        '- `GET /devices/:imei/messages` — message history with pending / confirmed / failed, issuer, and time (CRM token)',
+        '- `GET /devices/:imei/messages/pending` — handle poll for messages still waiting',
+        '- `POST /devices/:imei/messages/:messageId/result` — handle reports confirmed or failed',
         '',
         'All successful responses are wrapped as `{ data: ... }`.',
         'Paginated customer list also returns `{ meta: { page, limit, total, totalPages } }`.',
@@ -77,7 +79,10 @@ async function bootstrap() {
     .addTag('auth', 'CRM registration, login, refresh and profile')
     .addTag('admins', 'CRM staff management (admin only)')
     .addTag('customers', 'Board list, pagination and global search')
-    .addTag('devices', 'Device telemetry, stolen lock and battery type');
+    .addTag(
+      'devices',
+      'Device telemetry, stolen lock, battery type, and handle messages',
+    );
 
   if (publicUrl) {
     swaggerConfigBuilder.addServer(publicUrl, 'Production');

@@ -2,10 +2,12 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
   Put,
+  Req,
   UseGuards,
 } from '@nestjs/common';
 import {
@@ -21,10 +23,20 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { CrmAuthGuard } from '../auth/guards/crm-auth.guard';
+import { CrmAuthGuard, CrmAuthRequest } from '../auth/guards/crm-auth.guard';
 import { DeviceModelListResponseDto } from '../auth/dto/device-auth-response.dto';
+import { DeviceMessagesService } from './device-messages.service';
 import { DevicesService } from './devices.service';
-import { DeviceDataResponseDto } from './dto/device-response.dto';
+import { CreateDeviceMessageDto } from './dto/create-device-message.dto';
+import {
+  DeviceMessageDataResponseDto,
+  DeviceMessageListDataResponseDto,
+} from './dto/device-message-response.dto';
+import {
+  DeviceDataResponseDto,
+  DeviceTelemetryDataResponseDto,
+} from './dto/device-response.dto';
+import { ResolveDeviceMessageDto } from './dto/resolve-device-message.dto';
 import { DeviceBatteryTypeDataResponseDto } from './dto/device-battery-type-response.dto';
 import { DeviceStolenDataResponseDto } from './dto/device-stolen-response.dto';
 import { RegisterDeviceDto } from './dto/register-device.dto';
@@ -35,13 +47,19 @@ import { UpdateDeviceTelemetryDto } from './dto/update-device-telemetry.dto';
 @ApiTags('devices')
 @Controller('devices')
 export class DevicesController {
-  constructor(private readonly devicesService: DevicesService) {}
+  constructor(
+    private readonly devicesService: DevicesService,
+    private readonly deviceMessagesService: DeviceMessagesService,
+  ) {}
 
   @Get()
   @ApiBearerAuth()
   @UseGuards(CrmAuthGuard)
   @ApiOperation({ summary: 'List all devices (CRM)' })
-  @ApiOkResponse({ description: 'Device list wrapped as { data: Device[] } by response interceptor' })
+  @ApiOkResponse({
+    description:
+      'Device list wrapped as { data: Device[] } by response interceptor',
+  })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
   findAll() {
     return this.devicesService.findAll();
@@ -70,7 +88,9 @@ export class DevicesController {
   }
 
   @Get('models')
-  @ApiOperation({ summary: 'List available Motocaddy device models (GET alias)' })
+  @ApiOperation({
+    summary: 'List available Motocaddy device models (GET alias)',
+  })
   @ApiOkResponse({ type: DeviceModelListResponseDto })
   listModelsGet() {
     return this.devicesService.listModels();
@@ -135,7 +155,9 @@ export class DevicesController {
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
   @ApiOkResponse({ type: DeviceDataResponseDto })
-  @ApiBadRequestResponse({ description: 'Validation failed (batteryType must be 26 or 28)' })
+  @ApiBadRequestResponse({
+    description: 'Validation failed (batteryType must be 26 or 28)',
+  })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
   @ApiForbiddenResponse({ description: 'CRM access required' })
   @ApiNotFoundResponse({ description: 'Device not found' })
@@ -146,6 +168,84 @@ export class DevicesController {
     return this.devicesService.setPendingBatteryType(imei, data.batteryType);
   }
 
+  @Post(':imei/messages')
+  @ApiBearerAuth()
+  @UseGuards(CrmAuthGuard)
+  @ApiOperation({
+    summary: 'Send a text message from the portal to the handle',
+    description:
+      'Queues any text for the handle to show. Status starts as pending. ' +
+      'Records the CRM user and the time it was sent. ' +
+      'The handle polls GET /devices/:imei/messages/pending and reports confirmed or failed.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiCreatedResponse({ type: DeviceMessageDataResponseDto })
+  @ApiBadRequestResponse({ description: 'Validation failed' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
+  @ApiForbiddenResponse({ description: 'CRM access required' })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  createMessage(
+    @Param('imei') imei: string,
+    @Body() data: CreateDeviceMessageDto,
+    @Req() req: CrmAuthRequest,
+  ) {
+    return this.deviceMessagesService.create(imei, data, req.user.id);
+  }
+
+  @Get(':imei/messages/pending')
+  @ApiOperation({
+    summary: 'List pending messages (handle poll)',
+    description:
+      'Oldest pending message first. The handle shows each one, then POSTs confirmed or failed.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiOkResponse({ type: DeviceMessageListDataResponseDto })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  listPendingMessages(@Param('imei') imei: string) {
+    return this.deviceMessagesService.listPending(imei);
+  }
+
+  @Get(':imei/messages')
+  @ApiBearerAuth()
+  @UseGuards(CrmAuthGuard)
+  @ApiOperation({
+    summary: 'List messages sent to a handle (portal)',
+    description:
+      'Newest 100 messages. Each row is pending, confirmed, or failed, and includes who sent it and when.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiOkResponse({ type: DeviceMessageListDataResponseDto })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid CRM token' })
+  @ApiForbiddenResponse({ description: 'CRM access required' })
+  @ApiNotFoundResponse({ description: 'Device not found' })
+  listMessages(@Param('imei') imei: string) {
+    return this.deviceMessagesService.list(imei);
+  }
+
+  @Post(':imei/messages/:messageId/result')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Confirm or fail a message (handle)',
+    description:
+      'Moves a pending message to confirmed or failed. Repeating the same result is safe. ' +
+      'A different result after the message is already resolved is rejected.',
+  })
+  @ApiParam({ name: 'imei', example: '869091030624950' })
+  @ApiParam({ name: 'messageId', example: 12 })
+  @ApiOkResponse({ type: DeviceMessageDataResponseDto })
+  @ApiBadRequestResponse({ description: 'Validation failed' })
+  @ApiConflictResponse({
+    description: 'Message already resolved with a different status',
+  })
+  @ApiNotFoundResponse({ description: 'Device or message not found' })
+  resolveMessage(
+    @Param('imei') imei: string,
+    @Param('messageId') messageId: string,
+    @Body() data: ResolveDeviceMessageDto,
+  ) {
+    return this.deviceMessagesService.resolve(imei, messageId, data);
+  }
+
   @Put(':imei')
   @ApiOperation({
     summary: 'Update device telemetry (open, no auth — temporary for dev)',
@@ -153,10 +253,10 @@ export class DevicesController {
       'Appends geo to the location path and updates batteryType, batteryState (volts), firmwareVersion. ' +
       'Creates device by imei if missing. ' +
       'If `pendingBatteryType` is set, the device should apply it and report the new batteryType. ' +
-      'Response also includes `isStolen` for the lock screen.',
+      'Response includes `isStolen` and `pendingMessages` still waiting on this handle.',
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
-  @ApiOkResponse({ type: DeviceDataResponseDto })
+  @ApiOkResponse({ type: DeviceTelemetryDataResponseDto })
   @ApiNotFoundResponse({ description: 'Device not found' })
   updateTelemetry(
     @Param('imei') imei: string,

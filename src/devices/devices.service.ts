@@ -15,10 +15,14 @@ import { BatteryType } from '../database/enums/battery-type.enum';
 import { RegisterDeviceDto } from './dto/register-device.dto';
 import { UpdateDeviceTelemetryDto } from './dto/update-device-telemetry.dto';
 import { appendGeoPoint } from '../customers/utils/geo-path';
+import { DeviceMessagesService } from './device-messages.service';
 
 const DEFAULT_DEVICE_MODEL_ID = 7;
 
-function clearPendingIfApplied(device: Device, reportedBatteryType: string | undefined) {
+function clearPendingIfApplied(
+  device: Device,
+  reportedBatteryType: string | undefined,
+) {
   if (
     reportedBatteryType &&
     device.pendingBatteryType &&
@@ -54,6 +58,7 @@ export class DevicesService {
     private readonly deviceRepo: Repository<Device>,
     @InjectRepository(DeviceModel)
     private readonly deviceModelRepo: Repository<DeviceModel>,
+    private readonly deviceMessagesService: DeviceMessagesService,
   ) {}
 
   async registerFromDevice(data: RegisterDeviceDto) {
@@ -186,7 +191,16 @@ export class DevicesService {
       device = await this.deviceRepo.save(device);
     }
 
-    return mapDevice(device as DeviceWithModel);
+    const pendingMessages =
+      await this.deviceMessagesService.listPendingForDevice(
+        device.id,
+        device.imei ?? normalizedImei,
+      );
+
+    return {
+      ...mapDevice(device as DeviceWithModel),
+      pendingMessages,
+    };
   }
 
   async getBatteryTypeStatus(imei: string) {
@@ -207,7 +221,9 @@ export class DevicesService {
     });
 
     if (!device) {
-      throw new NotFoundException(`Device with imei ${normalizedImei} not found`);
+      throw new NotFoundException(
+        `Device with imei ${normalizedImei} not found`,
+      );
     }
 
     if (device.batteryType === batteryType) {
@@ -249,7 +265,9 @@ export class DevicesService {
     });
 
     if (!device) {
-      throw new NotFoundException(`Device with imei ${normalizedImei} not found`);
+      throw new NotFoundException(
+        `Device with imei ${normalizedImei} not found`,
+      );
     }
 
     return device;
