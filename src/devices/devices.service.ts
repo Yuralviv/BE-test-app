@@ -191,15 +191,14 @@ export class DevicesService {
       device = await this.deviceRepo.save(device);
     }
 
-    const pendingMessages =
-      await this.deviceMessagesService.listPendingForDevice(
-        device.id,
-        device.imei ?? normalizedImei,
-      );
+    const messages = await this.deviceMessagesService.listForDevice(
+      device.id,
+      device.imei ?? normalizedImei,
+    );
 
     return {
       ...mapDevice(device as DeviceWithModel),
-      pendingMessages,
+      messages,
     };
   }
 

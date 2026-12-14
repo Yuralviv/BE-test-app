@@ -15,9 +15,9 @@ export class DeviceDataResponseDto {
 export class DeviceTelemetryResponseDto extends DeviceResponseDto {
   @ApiProperty({
     type: [DeviceMessageDto],
-    description: 'Messages still waiting for this handle, oldest first',
+    description: 'Newest messages sent to this handle',
   })
-  pendingMessages: DeviceMessageDto[];
+  messages: DeviceMessageDto[];
 }
 
 export class DeviceTelemetryDataResponseDto {

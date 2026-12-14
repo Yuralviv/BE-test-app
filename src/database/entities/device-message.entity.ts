@@ -8,12 +8,10 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
-import { DeviceMessageStatus } from '../enums/device-message-status.enum';
 import { Device } from './device.entity';
 import { User } from './user.entity';
 
 @Entity('DeviceMessage')
-@Index(['deviceId', 'status'])
 @Index(['deviceId', 'issuedAt'])
 export class DeviceMessage {
   @PrimaryGeneratedColumn()
@@ -28,14 +26,6 @@ export class DeviceMessage {
 
   @Column({ type: 'text' })
   text: string;
-
-  @Column({
-    type: 'enum',
-    enum: DeviceMessageStatus,
-    enumName: 'DeviceMessageStatus',
-    default: DeviceMessageStatus.PENDING,
-  })
-  status: DeviceMessageStatus;
 
   @Column({ name: 'issuedById', type: 'varchar', nullable: true })
   issuedById: string | null;
@@ -52,12 +42,6 @@ export class DeviceMessage {
 
   @Column({ name: 'issuedAt', type: 'timestamp' })
   issuedAt: Date;
-
-  @Column({ name: 'resolvedAt', type: 'timestamp', nullable: true })
-  resolvedAt: Date | null;
-
-  @Column({ name: 'failureReason', type: 'text', nullable: true })
-  failureReason: string | null;
 
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;

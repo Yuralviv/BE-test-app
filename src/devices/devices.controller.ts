@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  HttpCode,
   Param,
   Patch,
   Post,
@@ -36,7 +35,6 @@ import {
   DeviceDataResponseDto,
   DeviceTelemetryDataResponseDto,
 } from './dto/device-response.dto';
-import { ResolveDeviceMessageDto } from './dto/resolve-device-message.dto';
 import { DeviceBatteryTypeDataResponseDto } from './dto/device-battery-type-response.dto';
 import { DeviceStolenDataResponseDto } from './dto/device-stolen-response.dto';
 import { RegisterDeviceDto } from './dto/register-device.dto';
@@ -174,9 +172,7 @@ export class DevicesController {
   @ApiOperation({
     summary: 'Send a text message from the portal to the handle',
     description:
-      'Queues any text for the handle to show. Status starts as pending. ' +
-      'Records the CRM user and the time it was sent. ' +
-      'The handle polls GET /devices/:imei/messages/pending and reports confirmed or failed.',
+      'Sends any text for the handle to show. Records the CRM user and the time it was sent.',
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
   @ApiCreatedResponse({ type: DeviceMessageDataResponseDto })
@@ -192,26 +188,13 @@ export class DevicesController {
     return this.deviceMessagesService.create(imei, data, req.user.id);
   }
 
-  @Get(':imei/messages/pending')
-  @ApiOperation({
-    summary: 'List pending messages (handle poll)',
-    description:
-      'Oldest pending message first. The handle shows each one, then POSTs confirmed or failed.',
-  })
-  @ApiParam({ name: 'imei', example: '869091030624950' })
-  @ApiOkResponse({ type: DeviceMessageListDataResponseDto })
-  @ApiNotFoundResponse({ description: 'Device not found' })
-  listPendingMessages(@Param('imei') imei: string) {
-    return this.deviceMessagesService.listPending(imei);
-  }
-
   @Get(':imei/messages')
   @ApiBearerAuth()
   @UseGuards(CrmAuthGuard)
   @ApiOperation({
     summary: 'List messages sent to a handle (portal)',
     description:
-      'Newest 100 messages. Each row is pending, confirmed, or failed, and includes who sent it and when.',
+      'Newest 100 messages. Each row includes the text, who sent it, and when.',
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
   @ApiOkResponse({ type: DeviceMessageListDataResponseDto })
@@ -222,30 +205,6 @@ export class DevicesController {
     return this.deviceMessagesService.list(imei);
   }
 
-  @Post(':imei/messages/:messageId/result')
-  @HttpCode(200)
-  @ApiOperation({
-    summary: 'Confirm or fail a message (handle)',
-    description:
-      'Moves a pending message to confirmed or failed. Repeating the same result is safe. ' +
-      'A different result after the message is already resolved is rejected.',
-  })
-  @ApiParam({ name: 'imei', example: '869091030624950' })
-  @ApiParam({ name: 'messageId', example: 12 })
-  @ApiOkResponse({ type: DeviceMessageDataResponseDto })
-  @ApiBadRequestResponse({ description: 'Validation failed' })
-  @ApiConflictResponse({
-    description: 'Message already resolved with a different status',
-  })
-  @ApiNotFoundResponse({ description: 'Device or message not found' })
-  resolveMessage(
-    @Param('imei') imei: string,
-    @Param('messageId') messageId: string,
-    @Body() data: ResolveDeviceMessageDto,
-  ) {
-    return this.deviceMessagesService.resolve(imei, messageId, data);
-  }
-
   @Put(':imei')
   @ApiOperation({
     summary: 'Update device telemetry (open, no auth — temporary for dev)',
@@ -253,7 +212,7 @@ export class DevicesController {
       'Appends geo to the location path and updates batteryType, batteryState (volts), firmwareVersion. ' +
       'Creates device by imei if missing. ' +
       'If `pendingBatteryType` is set, the device should apply it and report the new batteryType. ' +
-      'Response includes `isStolen` and `pendingMessages` still waiting on this handle.',
+      'Response includes `isStolen` and `messages` sent to this handle.',
   })
   @ApiParam({ name: 'imei', example: '869091030624950' })
   @ApiOkResponse({ type: DeviceTelemetryDataResponseDto })
