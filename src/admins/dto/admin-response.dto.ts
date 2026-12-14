@@ -25,3 +25,8 @@ export class AdminListResponseDto {
   @ApiProperty({ example: 2 })
   total: number;
 }
+
+export class AdminActionResponseDto {
+  @ApiProperty({ example: 'Account deleted' })
+  message: string;
+}

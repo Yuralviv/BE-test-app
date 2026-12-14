@@ -32,37 +32,52 @@ async function bootstrap() {
 
   const swaggerConfigBuilder = new DocumentBuilder()
     .setTitle('Motocaddy BE API')
-    // .setDescription(
-    //   [
-    //     'Backend for the Motocaddy device board and CRM.',
-    //     '',
-    //     '**Auth (CRM)**',
-    //     '- `POST /auth/crm/login` — login for MANAGER / ADMIN (returns access + refresh tokens)',
-    //     '- `POST /auth/crm/refresh` — get new access token from refresh token',
-    //     '- `GET /auth/crm/me` — current user profile (Bearer token)',
-    //     '- `PATCH /auth/crm/reset-password` — change password (Bearer token)',
-    //     '- `POST /auth/crm/registration` — create MANAGER user (**ADMIN only**)',
-    //     '',
-    //     '**Admins** — requires ADMIN token',
-    //     '- `GET /admins/all` — list CRM staff (MANAGER + ADMIN)',
-    //     '',
-    //     '**Customers (board)** — requires CRM token (MANAGER or ADMIN)',
-    //     '- `GET /customers?page=1&limit=20` — paginated list with devices',
-    //     '- `GET /customers/search?q={term}` — search by email, iccid or imei',
-    //     '',
-    //     '**Devices**',
-    //     '- `PUT /devices/:imei` — update geo, batteryType, firmwareVersion',
-    //     '',
-    //     'All successful responses are wrapped as `{ data: ... }`.',
-    //     'Paginated customer list also returns `{ meta: { page, limit, total, totalPages } }`.',
-    //   ].join('\n'),
-    // )
-    // .setVersion('1.0')
-    // .addBearerAuth()
-    // .addTag('auth', 'CRM registration, login, refresh and profile')
-    // .addTag('admins', 'CRM staff management (admin only)')
-    // .addTag('customers', 'Board list, pagination and global search')
-    // .addTag('devices', 'Device telemetry updates');
+    .setDescription(
+      [
+        'Backend for the Motocaddy device board and CRM.',
+        '',
+        '**Auth (CRM)**',
+        '- `POST /auth/crm/login` — login for MANAGER / ADMIN (returns access + refresh tokens)',
+        '- `POST /auth/login` — same login, legacy path for the CRM board',
+        '- `POST /auth/crm/refresh` — get new access token from refresh token',
+        '- `POST /auth/refresh` — same refresh, legacy path',
+        '- `GET /auth/crm/me` — current user profile (Bearer token)',
+        '- `GET /auth/me` — same profile, legacy path',
+        '- `PATCH /auth/crm/reset-password` — change own password (Bearer token)',
+        '- `POST /auth/crm/registration` — create MANAGER or ADMIN (**ADMIN only**)',
+        '- `POST /auth/device/register` — register a customer and assign a whitelisted device',
+        '- `POST /auth/device/login` — customer login with an assigned device',
+        '- `POST /auth/device/unassign` — unassign a device (device secret key)',
+        '',
+        '**Admins** — requires ADMIN token',
+        '- `GET /admins/all` — list CRM staff (MANAGER + ADMIN)',
+        '- `PATCH /admins/:id` — update email, first name, last name, password, and/or role (`MANAGER` or `ADMIN`)',
+        '- `DELETE /admins/:id` — delete another CRM account (not yourself, and not the last admin)',
+        '',
+        '**Customers (board)** — requires CRM token (MANAGER or ADMIN)',
+        '- `GET /customers?page=1&limit=20` — paginated list with devices',
+        '- `GET /customers/search?q={term}` — search by email, iccid or imei',
+        '',
+        '**Devices**',
+        '- `GET /devices` — list devices (CRM token)',
+        '- `POST /devices` — open device registration',
+        '- `GET /devices/models` — list device models',
+        '- `PUT /devices/:imei` — append geo and update battery / firmware',
+        '- `GET /devices/:imei/stolen` — device poll for stolen lock',
+        '- `PUT /devices/:imei/stolen` — set stolen flag (CRM token)',
+        '- `GET /devices/:imei/battery-type` — device poll for pending battery type',
+        '- `PATCH /devices/:imei/battery-type` — queue battery type 26 or 28 (CRM token)',
+        '',
+        'All successful responses are wrapped as `{ data: ... }`.',
+        'Paginated customer list also returns `{ meta: { page, limit, total, totalPages } }`.',
+      ].join('\n'),
+    )
+    .setVersion('1.0')
+    .addBearerAuth()
+    .addTag('auth', 'CRM registration, login, refresh and profile')
+    .addTag('admins', 'CRM staff management (admin only)')
+    .addTag('customers', 'Board list, pagination and global search')
+    .addTag('devices', 'Device telemetry, stolen lock and battery type');
 
   if (publicUrl) {
     swaggerConfigBuilder.addServer(publicUrl, 'Production');
