@@ -1,6 +1,5 @@
 import { createId } from '@paralleldrive/cuid2';
 import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
-import { MailService } from '../mail/mail.service';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -20,7 +19,6 @@ export class AuthService {
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
     private readonly config: ConfigService,
-    private readonly mail: MailService,
   ) {}
 
   async crmRegistration(data: CrmRegistrationDto) {
@@ -49,17 +47,6 @@ export class AuthService {
           `User with email ${data.email} already exists`,
         );
       }
-      throw error;
-    }
-
-    try {
-      await this.mail.sendCrmInvite({
-        to: user.email,
-        password: data.password,
-        role: data.role,
-      });
-    } catch (error) {
-      await this.userRepo.delete({ id: user.id });
       throw error;
     }
 

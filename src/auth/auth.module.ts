@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-import { MailModule } from '../mail/mail.module';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { DeviceAuthService } from './device-auth.service';
@@ -8,7 +7,6 @@ import { AdminAuthGuard } from './guards/admin-auth.guard';
 import { DeviceSecretKeyGuard } from './guards/device-secret-key.guard';
 
 @Module({
-  imports: [MailModule],
   controllers: [AuthController],
   providers: [
     AuthService,

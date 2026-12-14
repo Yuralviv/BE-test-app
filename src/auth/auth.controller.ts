@@ -47,9 +47,9 @@ export class AuthController {
   @ApiBearerAuth()
   @UseGuards(AdminAuthGuard)
   @ApiOperation({
-    summary: 'Invite a CRM user by email (admin only)',
+    summary: 'Create a CRM user (admin only)',
     description:
-      'Creates a MANAGER or ADMIN account and emails the login, password, and role to that address. Requires admin JWT (`aud: crm`, role ADMIN).',
+      'Creates a MANAGER or ADMIN account. Requires admin JWT (`aud: crm`, role ADMIN).',
   })
   @ApiCreatedResponse({ type: CrmRegistrationDataResponseDto })
   @ApiBadRequestResponse({ description: 'Validation failed' })

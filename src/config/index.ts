@@ -22,12 +22,6 @@ export default () => {
     jwt: {
       secret: process.env.JWT_SECRET || 'dev-secret-change-me',
     },
-    mail: {
-      apiKey: process.env.RESEND_API_KEY || '',
-      from:
-        process.env.RESEND_FROM ||
-        'Motocaddy CRM <onboarding@resend.dev>',
-    },
     redis: {
       host,
       port,
