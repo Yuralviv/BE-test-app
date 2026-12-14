@@ -22,6 +22,13 @@ export default () => {
     jwt: {
       secret: process.env.JWT_SECRET || 'dev-secret-change-me',
     },
+    mail: {
+      host: process.env.SMTP_HOST || 'smtp.gmail.com',
+      port: process.env.SMTP_PORT || '587',
+      user: process.env.SMTP_USER || '',
+      password: process.env.SMTP_PASSWORD || '',
+      from: process.env.SMTP_FROM || process.env.SMTP_USER || '',
+    },
     redis: {
       host,
       port,

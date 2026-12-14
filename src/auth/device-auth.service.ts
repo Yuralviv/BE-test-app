@@ -1,3 +1,4 @@
+import { createId } from '@paralleldrive/cuid2';
 import {
   BadRequestException,
   ConflictException,
@@ -74,22 +75,28 @@ export class DeviceAuthService {
     const username = generateUsername(data.email);
 
     const user = await this.dataSource.transaction(async (manager) => {
-      const createdUser = await manager.save(User, {
-        firstName: data.firstName,
-        lastName: data.lastName,
-        email: data.email,
-        password: hashPassword(data.password),
-        phoneNumber: data.phoneNumber,
-        role: UserRole.CUSTOMER,
-        username,
-        secretKey,
-        termsAgreed: data.termsAgreed,
-        marketingTermsAgreed: data.marketingTermsAgreed ?? false,
-        address: data.address,
-        address2: data.address2,
-        city: data.city,
-        postalCode: data.postalCode,
-      });
+      const now = new Date();
+      const createdUser = await manager.save(
+        manager.create(User, {
+          id: createId(),
+          firstName: data.firstName,
+          lastName: data.lastName,
+          email: data.email,
+          password: hashPassword(data.password),
+          phoneNumber: data.phoneNumber,
+          role: UserRole.CUSTOMER,
+          username,
+          secretKey,
+          termsAgreed: data.termsAgreed,
+          marketingTermsAgreed: data.marketingTermsAgreed ?? false,
+          address: data.address,
+          address2: data.address2,
+          city: data.city,
+          postalCode: data.postalCode,
+          createdAt: now,
+          updatedAt: now,
+        }),
+      );
 
       await manager.update(Device, device.id, {
         userId: createdUser.id,

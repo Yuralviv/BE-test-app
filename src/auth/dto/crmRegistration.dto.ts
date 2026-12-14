@@ -1,5 +1,12 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsIn, IsString, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsEmail,
+  IsIn,
+  IsOptional,
+  IsString,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import { UserRole } from '../../database/enums/user-role.enum';
 
 const CRM_STAFF_ROLES = [UserRole.MANAGER, UserRole.ADMIN] as const;
@@ -15,13 +22,17 @@ export class CrmRegistrationDto {
   @MaxLength(32)
   password: string;
 
-  @ApiProperty({ example: 'New' })
+  @ApiPropertyOptional({ example: 'New' })
+  @IsOptional()
   @IsString()
-  firstName: string;
+  @MaxLength(100)
+  firstName?: string;
 
-  @ApiProperty({ example: 'User' })
+  @ApiPropertyOptional({ example: 'User' })
+  @IsOptional()
   @IsString()
-  lastName: string;
+  @MaxLength(100)
+  lastName?: string;
 
   @ApiProperty({
     enum: CRM_STAFF_ROLES,

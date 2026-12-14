@@ -1,4 +1,6 @@
+import { createId } from '@paralleldrive/cuid2';
 import { ConflictException, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { MailService } from '../mail/mail.service';
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -18,25 +20,29 @@ export class AuthService {
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
     private readonly config: ConfigService,
+    private readonly mail: MailService,
   ) {}
 
   async crmRegistration(data: CrmRegistrationDto) {
-    try {
-      const user = await this.userRepo.save({
-        email: data.email,
-        password: hashPassword(data.password),
-        role: data.role,
-        firstName: data.firstName,
-        lastName: data.lastName,
-      });
+    const emailName = data.email.split('@')[0]?.trim() || 'User';
+    const firstName = data.firstName?.trim() || emailName;
+    const lastName = data.lastName?.trim() || '';
 
-      return {
-        id: user.id,
-        firstName: user.firstName,
-        lastName: user.lastName,
-        email: user.email,
-        role: user.role,
-      };
+    let user: User;
+    try {
+      const now = new Date();
+      user = await this.userRepo.save(
+        this.userRepo.create({
+          id: createId(),
+          email: data.email,
+          password: hashPassword(data.password),
+          role: data.role,
+          firstName,
+          lastName,
+          createdAt: now,
+          updatedAt: now,
+        }),
+      );
     } catch (error) {
       if (isUniqueViolation(error)) {
         throw new ConflictException(
@@ -45,6 +51,25 @@ export class AuthService {
       }
       throw error;
     }
+
+    try {
+      await this.mail.sendCrmInvite({
+        to: user.email,
+        password: data.password,
+        role: data.role,
+      });
+    } catch (error) {
+      await this.userRepo.delete({ id: user.id });
+      throw error;
+    }
+
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+    };
   }
 
   async crmLogin(data: LoginDto) {

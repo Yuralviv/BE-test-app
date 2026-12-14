@@ -3,6 +3,7 @@ builder = "RAILPACK"
 buildCommand = "pnpm build"
 
 [deploy]
+preDeployCommand = "node dist/database/run-migrations.js && node dist/database/repair-schema.js"
 startCommand = "node dist/database/run-migrations.js && node dist/database/repair-schema.js && node dist/main"
 healthcheckPath = "/"
 restartPolicyType = "ON_FAILURE"
