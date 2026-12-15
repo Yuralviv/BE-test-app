@@ -14,7 +14,8 @@ import { GeoDto } from '../../customers/dto/customer-response.dto';
 export class RegisterDeviceDto {
   @ApiProperty({
     example: '869091030624950',
-    description: 'Device IMEI — used for telemetry updates via PUT /devices/:imei',
+    description:
+      'Device IMEI — used for telemetry updates via PUT /devices/:imei',
   })
   @IsString()
   @IsNotEmpty()

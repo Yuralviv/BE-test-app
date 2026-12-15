@@ -7,7 +7,8 @@ export class UpdateDeviceTelemetryDto {
   @ApiProperty({
     type: GeoDto,
     example: { lat: 50.45, lng: 30.52 },
-    description: 'Current location. Appended to the stored path; identical to the last point is ignored.',
+    description:
+      'Current location. Appended to the stored path; identical to the last point is ignored.',
   })
   @ValidateNested()
   @Type(() => GeoDto)
@@ -15,7 +16,8 @@ export class UpdateDeviceTelemetryDto {
 
   @ApiProperty({
     example: '26',
-    description: 'Battery type currently applied on the device (typically 26 or 28)',
+    description:
+      'Battery type currently applied on the device (typically 26 or 28)',
   })
   @IsString()
   batteryType: string;

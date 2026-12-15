@@ -43,6 +43,10 @@ export class DeviceMessage {
   @Column({ name: 'issuedAt', type: 'timestamp' })
   issuedAt: Date;
 
+  /** Set when the handle reports the message was shown. Null means still waiting on the device. */
+  @Column({ name: 'deliveredAt', type: 'timestamp', nullable: true })
+  deliveredAt: Date | null;
+
   @CreateDateColumn({ name: 'createdAt' })
   createdAt: Date;
 

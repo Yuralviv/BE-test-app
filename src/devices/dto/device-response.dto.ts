@@ -3,7 +3,10 @@ import {
   DeviceResponseDto,
   GeoDto,
 } from '../../customers/dto/customer-response.dto';
-import { DeviceMessageDto } from './device-message-response.dto';
+import {
+  DeviceMessageDto,
+  DevicePendingMessageDto,
+} from './device-message-response.dto';
 
 export { DeviceResponseDto, GeoDto };
 
@@ -18,6 +21,13 @@ export class DeviceTelemetryResponseDto extends DeviceResponseDto {
     description: 'Newest messages sent to this handle',
   })
   messages: DeviceMessageDto[];
+
+  @ApiProperty({
+    type: [DevicePendingMessageDto],
+    description:
+      'Messages the handle has not shown yet, oldest first. Same list as GET /devices/:imei/messages/pending.',
+  })
+  pendingMessages: DevicePendingMessageDto[];
 }
 
 export class DeviceTelemetryDataResponseDto {

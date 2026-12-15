@@ -15,7 +15,10 @@ export class CreateDeviceDto {
   @IsNotEmpty()
   id_device: string;
 
-  @ApiProperty({ example: 7, description: 'Device model id (see POST /devices/models)' })
+  @ApiProperty({
+    example: 7,
+    description: 'Device model id (see POST /devices/models)',
+  })
   @Type(() => Number)
   @IsInt()
   id_deviceModel: number;

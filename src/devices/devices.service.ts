@@ -191,14 +191,19 @@ export class DevicesService {
       device = await this.deviceRepo.save(device);
     }
 
-    const messages = await this.deviceMessagesService.listForDevice(
-      device.id,
-      device.imei ?? normalizedImei,
-    );
+    const imeiForMessages = device.imei ?? normalizedImei;
+    const [messages, pendingMessages] = await Promise.all([
+      this.deviceMessagesService.listForDevice(device.id, imeiForMessages),
+      this.deviceMessagesService.listPendingForDevice(
+        device.id,
+        imeiForMessages,
+      ),
+    ]);
 
     return {
       ...mapDevice(device as DeviceWithModel),
       messages,
+      pendingMessages,
     };
   }
 

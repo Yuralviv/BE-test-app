@@ -5,12 +5,16 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, Repository } from 'typeorm';
+import { DataSource, IsNull, Repository } from 'typeorm';
 import { Device } from '../database/entities/device.entity';
 import { DeviceMessage } from '../database/entities/device-message.entity';
 import { User } from '../database/entities/user.entity';
 import { CreateDeviceMessageDto } from './dto/create-device-message.dto';
-import { DeviceMessageDto } from './dto/device-message-response.dto';
+import {
+  DeviceMessageDto,
+  DevicePendingMessageDto,
+} from './dto/device-message-response.dto';
+import { ResolveDeviceMessageDto } from './dto/resolve-device-message.dto';
 
 const MESSAGE_HISTORY_LIMIT = 100;
 
@@ -40,6 +44,16 @@ function mapMessage(message: DeviceMessage, imei: string): DeviceMessageDto {
       name: message.issuedByName,
     },
     issuedAt: toIso(message.issuedAt),
+  };
+}
+
+function mapPending(
+  message: DeviceMessage,
+  imei: string,
+): DevicePendingMessageDto {
+  return {
+    ...mapMessage(message, imei),
+    status: 'pending',
   };
 }
 
@@ -88,6 +102,7 @@ export class DeviceMessagesService {
         issuedByEmail: issuer.email,
         issuedByName: issuedByName || issuer.email,
         issuedAt: now,
+        deliveredAt: null,
         createdAt: now,
         updatedAt: now,
       });
@@ -100,6 +115,46 @@ export class DeviceMessagesService {
   async list(imei: string) {
     const device = await this.findDeviceByImeiOrFail(imei);
     return this.listForDevice(device.id, device.imei ?? imei.trim());
+  }
+
+  async listPending(imei: string) {
+    const device = await this.findDeviceByImeiOrFail(imei);
+    return this.listPendingForDevice(device.id, device.imei ?? imei.trim());
+  }
+
+  async listPendingForDevice(deviceId: number, imei: string) {
+    const messages = await this.messageRepo.find({
+      where: { deviceId, deliveredAt: IsNull() },
+      order: { issuedAt: 'ASC', id: 'ASC' },
+    });
+
+    return messages.map((message) => mapPending(message, imei));
+  }
+
+  async markDelivered(
+    imei: string,
+    messageId: number,
+    data: ResolveDeviceMessageDto,
+  ) {
+    if (data.status !== 'confirmed' && data.status !== 'failed') {
+      throw new BadRequestException('status must be confirmed or failed');
+    }
+
+    const device = await this.findDeviceByImeiOrFail(imei);
+    const message = await this.messageRepo.findOne({
+      where: { id: messageId, deviceId: device.id },
+    });
+
+    if (!message) {
+      throw new NotFoundException('Message not found');
+    }
+
+    if (!message.deliveredAt) {
+      message.deliveredAt = new Date();
+      await this.messageRepo.save(message);
+    }
+
+    return mapMessage(message, device.imei ?? imei.trim());
   }
 
   async remove(imei: string, messageId: number) {

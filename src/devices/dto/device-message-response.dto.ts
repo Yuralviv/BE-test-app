@@ -28,6 +28,12 @@ export class DeviceMessageDto {
   issuedAt: string;
 }
 
+/** What the handle polls. `pending` means it has not been shown yet. */
+export class DevicePendingMessageDto extends DeviceMessageDto {
+  @ApiProperty({ example: 'pending' })
+  status: 'pending';
+}
+
 export class DeviceMessageDataResponseDto {
   @ApiProperty({ type: DeviceMessageDto })
   data: DeviceMessageDto;
@@ -36,6 +42,11 @@ export class DeviceMessageDataResponseDto {
 export class DeviceMessageListDataResponseDto {
   @ApiProperty({ type: [DeviceMessageDto] })
   data: DeviceMessageDto[];
+}
+
+export class DevicePendingMessageListDataResponseDto {
+  @ApiProperty({ type: [DevicePendingMessageDto] })
+  data: DevicePendingMessageDto[];
 }
 
 export class DeviceMessageDeletedDto {
